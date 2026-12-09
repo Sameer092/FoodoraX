@@ -1,64 +1,106 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Alert, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { connect } from 'react-redux';
 import { Formik } from 'formik';
 import * as Yup from 'yup';
 import Icon from '@expo/vector-icons/Ionicons';
+import { showMessage } from 'react-native-flash-message';
 import colors from '@colors';
 import { Bold, Regular } from '@fonts';
 import { wp, hp } from '@utils/utilities';
+import { MIN_PASSWORD_LENGTH } from '@config/constant';
 import { Button, TextField } from '@components/common';
 import * as AuthActions from '@store/Auth/actions';
 
-const schema = Yup.object().shape({
+const emailSchema = Yup.object().shape({
   email: Yup.string().email('Invalid email').required('Required'),
+});
+
+const resetSchema = Yup.object().shape({
+  code: Yup.string().matches(/^\d{6,10}$/, 'Enter the code from the email').required('Required'),
+  password: Yup.string().min(MIN_PASSWORD_LENGTH, `Min ${MIN_PASSWORD_LENGTH} characters`).required('Required'),
+  confirm: Yup.string().oneOf([Yup.ref('password')], "Passwords don't match").required('Required'),
 });
 
 let enhancer = connect(null, { ...AuthActions });
 
-function ForgotPassword({ navigation, forgotPassword }) {
-  const [sent, setSent] = useState(false);
+// Two steps on one screen: ask for the email, then enter the code from the
+// email together with the new password.
+function ForgotPassword({ navigation, forgotPassword, resetPassword }) {
+  const [email, setEmail] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  const submit = async (values) => {
+  const sendCode = async (values) => {
+    setBusy(true);
     try {
       await forgotPassword(values.email);
-      setSent(true);
+      setEmail(values.email.trim());
     } catch (e) {
-      Alert.alert('Error', e.message || 'Failed to send reset email');
+      Alert.alert('Error', e.message || 'Failed to send the reset email');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submitReset = async (values) => {
+    setBusy(true);
+    try {
+      // A correct code signs the user in, so the app moves on by itself.
+      await resetPassword(email, values.code, values.password);
+      showMessage({ message: 'Password updated', type: 'success' });
+    } catch (e) {
+      Alert.alert('Could not reset password', e.message || 'Check the code and try again.');
+      setBusy(false);
     }
   };
 
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.container}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.back}>
-          <Icon name="arrow-back" size={wp(6)} color={colors.txtDark} />
-        </TouchableOpacity>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.back}>
+            <Icon name="arrow-back" size={wp(6)} color={colors.txtDark} />
+          </TouchableOpacity>
 
-        <View style={styles.iconCircle}>
-          <Icon name="lock-open-outline" size={wp(11)} color={colors.primary} />
-        </View>
-        <Text style={styles.title}>Forgot Password?</Text>
-        <Text style={styles.subtitle}>Enter your email and we'll send a reset link.</Text>
-
-        {sent ? (
-          <View style={styles.sent}>
-            <Icon name="checkmark-circle" size={wp(16)} color={colors.success} />
-            <Text style={styles.sentTitle}>Email Sent!</Text>
-            <Button label="Back to Login" onPress={() => navigation.goBack()} buttonStyle={{ marginTop: hp(2), width: '100%' }} />
+          <View style={styles.iconCircle}>
+            <Icon name="lock-open-outline" size={wp(11)} color={colors.primary} />
           </View>
-        ) : (
-          <Formik initialValues={{ email: '' }} validationSchema={schema} onSubmit={submit}>
-            {({ handleChange, handleSubmit, values, errors, touched }) => (
-              <View>
-                <TextField label="Email Address" value={values.email} onChangeText={handleChange('email')} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" error={touched.email && errors.email} />
-                <Button label="Send Reset Link" onPress={handleSubmit} buttonStyle={{ marginTop: hp(1) }} />
-              </View>
-            )}
-          </Formik>
-        )}
-      </View>
+
+          {email ? (
+            <>
+              <Text style={styles.title}>Enter the code</Text>
+              <Text style={styles.subtitle}>If an account exists for {email}, we sent it a code. Type it here and choose a new password.</Text>
+              <Formik initialValues={{ code: '', password: '', confirm: '' }} validationSchema={resetSchema} onSubmit={submitReset}>
+                {({ handleChange, handleSubmit, values, errors, touched }) => (
+                  <View>
+                    <TextField label="Code from email" value={values.code} onChangeText={handleChange('code')} icon="keypad-outline" keyboardType="number-pad" error={touched.code && errors.code} />
+                    <TextField label="New Password" value={values.password} onChangeText={handleChange('password')} password icon="lock-closed-outline" error={touched.password && errors.password} />
+                    <TextField label="Confirm New Password" value={values.confirm} onChangeText={handleChange('confirm')} password icon="lock-closed-outline" error={touched.confirm && errors.confirm} />
+                    <Button label="Set New Password" onPress={handleSubmit} loading={busy} buttonStyle={{ marginTop: hp(1) }} />
+                  </View>
+                )}
+              </Formik>
+              <TouchableOpacity onPress={() => setEmail('')} disabled={busy}>
+                <Text style={styles.link}>Use a different email or send again</Text>
+              </TouchableOpacity>
+            </>
+          ) : (
+            <>
+              <Text style={styles.title}>Forgot Password?</Text>
+              <Text style={styles.subtitle}>Enter your email and we'll send you a code to reset it.</Text>
+              <Formik initialValues={{ email: '' }} validationSchema={emailSchema} onSubmit={sendCode}>
+                {({ handleChange, handleSubmit, values, errors, touched }) => (
+                  <View>
+                    <TextField label="Email Address" value={values.email} onChangeText={handleChange('email')} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" error={touched.email && errors.email} />
+                    <Button label="Send Code" onPress={handleSubmit} loading={busy} buttonStyle={{ marginTop: hp(1) }} />
+                  </View>
+                )}
+              </Formik>
+            </>
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -71,7 +113,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white
   },
   container: {
-    flex: 1,
+    flexGrow: 1,
     padding: wp(6)
   },
   back: {
@@ -102,13 +144,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: hp(4)
   },
-  sent: {
-    alignItems: 'center'
-  },
-  sentTitle: {
-    fontWeight: Bold,
-    fontSize: wp(5),
-    color: colors.txtDark,
-    marginTop: hp(2)
+  link: {
+    fontWeight: Regular,
+    fontSize: wp(3.5),
+    color: colors.primary,
+    textAlign: 'center',
+    marginTop: hp(2.5)
   }
 });

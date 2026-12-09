@@ -13,7 +13,8 @@ import * as LoaderActions from '@store/Loader/actions';
 
 const schema = Yup.object().shape({
   email: Yup.string().email('Enter a valid email').required('Required'),
-  password: Yup.string().min(6, 'Min 6 characters').required('Required'),
+  // No length rule here: sign-in must accept whatever password the account has.
+  password: Yup.string().required('Required'),
 });
 
 let enhancer = connect(null, { ...AuthActions, ...LoaderActions });

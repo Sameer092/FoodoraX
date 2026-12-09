@@ -20,25 +20,35 @@ let connectProps = { ...AuthActions };
 
 let enhancer = connect(connectState, connectProps);
 
-function Main({ user, ready, setUser, loadCurrentUser, getSession }) {
+function Main({ user, ready, setUser, setAuthReady, loadCurrentUser, getSession }) {
   useEffect(() => {
     let mounted = true;
 
     (async () => {
+      let session = null;
       try {
-        const session = await getSession();
-        if (!mounted) return;
-        if (session) await loadCurrentUser();
-        else setUser(null);
+        session = await getSession();
       } catch {
-        if (mounted) setUser(null);
+        session = null;
+      }
+      if (!mounted) return;
+      if (!session) {
+        setUser(null);
+        return;
+      }
+      try {
+        await loadCurrentUser();
+      } catch {
+        // Signed in but the profile could not be loaded (offline, for
+        // example). Keep the profile saved from the last run.
+        if (mounted) setAuthReady();
       }
     })();
 
     const { data } = onAuthStateChange((event, session) => {
       if (!mounted) return;
       if (event === 'SIGNED_OUT') setUser(null);
-      else if (session) setTimeout(() => { if (mounted) loadCurrentUser(); }, 0);
+      else if (session) setTimeout(() => { if (mounted) loadCurrentUser().catch(() => {}); }, 0);
     });
 
     return () => {

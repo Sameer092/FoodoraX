@@ -8,6 +8,7 @@ import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
 import { Bold, Medium, Regular } from '@fonts';
 import { wp, hp } from '@utils/utilities';
+import { MIN_PASSWORD_LENGTH } from '@config/constant';
 import { Button, TextField } from '@components/common';
 import * as AuthActions from '@store/Auth/actions';
 import * as LoaderActions from '@store/Loader/actions';
@@ -23,7 +24,7 @@ const VEHICLES = ['Motorcycle', 'Bicycle', 'Car', 'Scooter'];
 const schema = Yup.object().shape({
   full_name: Yup.string().min(2, 'Too short').required('Required'),
   email: Yup.string().email('Invalid email').required('Required'),
-  password: Yup.string().min(8, 'Min 8 characters').required('Required'),
+  password: Yup.string().min(MIN_PASSWORD_LENGTH, `Min ${MIN_PASSWORD_LENGTH} characters`).required('Required'),
   confirm: Yup.string().oneOf([Yup.ref('password')], "Passwords don't match").required('Required'),
 });
 
@@ -54,11 +55,8 @@ function SignUp({ navigation, signUp, showHUD, hideHUD }) {
         } : undefined,
         rider: role === 'rider' ? { vehicle_type: vehicle, vehicle_number: values.vehicle_number, license_number: values.license_number } : undefined,
       });
-      if (!result.session) {
-        Alert.alert('Account Created', 'Please check your email to confirm, then sign in.', [
-          { text: 'Go to Login', onPress: () => navigation.navigate('Login') },
-        ]);
-      }
+      // No session means the project asks for email confirmation first.
+      if (!result.session) navigation.navigate('ConfirmEmail', { email: values.email.trim() });
     } catch (e) {
       Alert.alert('Sign Up Failed', e.message || 'Please try again.');
     } finally {
