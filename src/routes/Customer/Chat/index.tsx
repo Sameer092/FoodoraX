@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { connect } from 'react-redux';
 import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
-import { Bold, Regular } from '@fonts';
+import { Regular } from '@fonts';
 import { wp, hp } from '@utils/utilities';
 import { format } from 'date-fns';
 import { Header } from '@components/common';

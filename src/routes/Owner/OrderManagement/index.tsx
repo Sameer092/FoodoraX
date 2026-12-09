@@ -3,7 +3,6 @@ import { View, Text, FlatList, TouchableOpacity, StyleSheet, Alert } from 'react
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { connect } from 'react-redux';
-import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
 import { Bold, Regular, Medium } from '@fonts';
 import { wp, hp, currency } from '@utils/utilities';

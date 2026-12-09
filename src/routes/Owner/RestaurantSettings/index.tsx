@@ -6,7 +6,7 @@ import { Formik } from 'formik';
 import * as Yup from 'yup';
 import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
-import { Bold, Regular, Medium } from '@fonts';
+import { Bold, Regular } from '@fonts';
 import { wp, hp } from '@utils/utilities';
 import { Header, TextField, Button } from '@components/common';
 import * as RestaurantActions from '@store/Restaurants/actions';

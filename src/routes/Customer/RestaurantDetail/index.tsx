@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import { connect } from 'react-redux';
 import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
-import { Bold, Regular, Medium } from '@fonts';
+import { Bold, Regular } from '@fonts';
 import { wp, hp, currency } from '@utils/utilities';
 import MenuItemCard from '@components/MenuItemCard';
 import * as RestaurantActions from '@store/Restaurants/actions';

@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { connect } from 'react-redux';
 import colors from '@colors';
-import { Bold, Regular, Medium } from '@fonts';
+import { Bold, Regular } from '@fonts';
 import { wp, hp } from '@utils/utilities';
 import { Header, EmptyState, NameAvatar } from '@components/common';
 import * as AdminActions from '@store/Admin/actions';

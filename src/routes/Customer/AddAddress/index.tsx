@@ -27,7 +27,7 @@ function AddAddress({ navigation, user, createAddress, setAddress }) {
   const [coords, setCoords] = useState(null);
   const [locating, setLocating] = useState(false);
 
-  const useCurrent = async (setFieldValue) => {
+  const fillFromCurrentLocation = async (setFieldValue) => {
     setLocating(true);
     try {
       const granted = await requestPermission();
@@ -70,7 +70,7 @@ function AddAddress({ navigation, user, createAddress, setAddress }) {
         <Formik initialValues={{ address_line1: '', city: '' }} validationSchema={schema} onSubmit={submit}>
           {({ handleChange, handleSubmit, setFieldValue, values, errors, touched }) => (
             <>
-              <TouchableOpacity style={styles.locBtn} onPress={() => useCurrent(setFieldValue)} disabled={locating}>
+              <TouchableOpacity style={styles.locBtn} onPress={() => fillFromCurrentLocation(setFieldValue)} disabled={locating}>
                 {locating ? <ActivityIndicator color={colors.primary} size="small" /> : <Icon name="navigate" size={wp(4.5)} color={colors.primary} />}
                 <Text style={styles.locText}>{locating ? 'Getting location...' : 'Use my current location'}</Text>
                 {coords && !locating ? <Icon name="checkmark-circle" size={wp(4.5)} color={colors.success} /> : null}
