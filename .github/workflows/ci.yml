@@ -22,3 +22,26 @@ jobs:
       # import that does not resolve, which is what a type-check would catch
       # first in a typed project.
       - run: npm run build:check
+
+  database:
+    name: Migrations and database rules
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      # Applies every migration in order to an empty Postgres (the last one
+      # twice), then runs the behaviour tests as several different users.
+      - run: supabase/tests/run.sh
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
