@@ -11,6 +11,30 @@
 
 ---
 
+## 📱 Screens
+
+<p align="center">
+  <img src="docs/screens/home.png" width="24%" alt="Customer home: categories, featured and nearby restaurants" />
+  <img src="docs/screens/restaurant.png" width="24%" alt="Restaurant menu with items added to the cart" />
+  <img src="docs/screens/cart.png" width="24%" alt="Cart with a promo code applied and the order summary" />
+  <img src="docs/screens/tracking.png" width="24%" alt="Order tracking with the rider on the map" />
+</p>
+<p align="center">
+  <img src="docs/screens/chat.png" width="24%" alt="In-order chat between customer and rider" />
+  <img src="docs/screens/owner.png" width="24%" alt="Restaurant owner dashboard with pending orders" />
+  <img src="docs/screens/delivery.png" width="24%" alt="Rider active delivery with route and payout" />
+  <img src="docs/screens/admin.png" width="24%" alt="Admin dashboard with platform revenue" />
+</p>
+
+<p align="center"><sub>
+Home · Restaurant menu · Cart · Order tracking<br/>
+Order chat · Owner dashboard · Rider delivery · Admin dashboard
+</sub></p>
+
+> These are previews drawn from the app's own layout and colours and filled with demo data. They are not captures from a device.
+
+---
+
 ## 📖 Overview
 
 One app serves all four roles: after sign-in the user's role decides which stack loads. Orders, rider locations and notifications sync over Supabase Realtime, and data access is enforced in the database with Row Level Security. Maps, geocoding and routing use OpenStreetMap services, so no Google Maps key or billing is needed.
