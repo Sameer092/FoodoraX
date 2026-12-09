@@ -23,9 +23,6 @@
         "NSLocationAlwaysAndWhenInUseUsageDescription": "FoodoraX uses your location in the background to provide real-time delivery tracking.",
         "NSCameraUsageDescription": "FoodoraX uses your camera to upload restaurant photos and profile pictures.",
         "NSPhotoLibraryUsageDescription": "FoodoraX accesses your photo library to upload images."
-      },
-      "config": {
-        "googleMapsApiKey": "YOUR_GOOGLE_MAPS_API_KEY_IOS"
       }
     },
     "android": {
@@ -40,12 +37,7 @@
         "android.permission.RECEIVE_BOOT_COMPLETED",
         "android.permission.VIBRATE",
         "android.permission.POST_NOTIFICATIONS"
-      ],
-      "config": {
-        "googleMaps": {
-          "apiKey": "YOUR_GOOGLE_MAPS_API_KEY_ANDROID"
-        }
-      }
+      ]
     },
     "web": {},
     "plugins": [
