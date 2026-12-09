@@ -42,15 +42,13 @@ describe('cart reducer', () => {
     expect(cart.get('restaurant')).toBeNull();
   });
 
-  it('clears items, promo and discount together', () => {
+  it('clears items and promo together', () => {
     const cart = run([
       { type: 'CART_ADD', payload: { menuItem: burger, restaurant } },
       { type: 'CART_SET_PROMO', payload: { code: 'WELCOME20' } },
-      { type: 'CART_SET_DISCOUNT', payload: 1.8 },
       { type: 'CART_CLEAR' },
     ]);
     expect(cart.get('items')).toEqual([]);
     expect(cart.get('promo')).toBeNull();
-    expect(cart.get('discount')).toBe(0);
   });
 });

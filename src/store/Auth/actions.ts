@@ -5,6 +5,9 @@ import {
   getSession as getSessionApi,
   getCurrentUser as getCurrentUserApi,
   forgotPassword as forgotPasswordApi,
+  resetPassword as resetPasswordApi,
+  confirmSignUp as confirmSignUpApi,
+  resendSignUpCode as resendSignUpCodeApi,
   updateProfile as updateProfileApi,
 } from './api';
 
@@ -21,6 +24,12 @@ const signIn = (credentials) => () => signInApi(credentials);
 const signUp = (payload) => () => signUpApi(payload);
 
 const forgotPassword = (email) => () => forgotPasswordApi(email);
+
+const resetPassword = (email, code, password) => () => resetPasswordApi(email, code, password);
+
+const confirmSignUp = (email, code) => () => confirmSignUpApi(email, code);
+
+const resendSignUpCode = (email) => () => resendSignUpCodeApi(email);
 
 const getSession = () => () => getSessionApi();
 
@@ -48,6 +57,9 @@ export {
   signIn,
   signUp,
   forgotPassword,
+  resetPassword,
+  confirmSignUp,
+  resendSignUpCode,
   getSession,
   loadCurrentUser,
   updateProfile,

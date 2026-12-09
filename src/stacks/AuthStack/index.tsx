@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import Login from '@routes/Auth/Login';
 import SignUp from '@routes/Auth/SignUp';
 import ForgotPassword from '@routes/Auth/ForgotPassword';
+import ConfirmEmail from '@routes/Auth/ConfirmEmail';
 
 const Stack = createNativeStackNavigator();
 
@@ -12,6 +13,7 @@ function AuthStack() {
       <Stack.Screen name="Login" component={Login} />
       <Stack.Screen name="SignUp" component={SignUp} />
       <Stack.Screen name="ForgotPassword" component={ForgotPassword} />
+      <Stack.Screen name="ConfirmEmail" component={ConfirmEmail} />
     </Stack.Navigator>
   );
 }

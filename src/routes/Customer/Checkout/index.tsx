@@ -6,7 +6,7 @@ import Icon from '@expo/vector-icons/Ionicons';
 import colors from '@colors';
 import { Bold, Regular, Medium } from '@fonts';
 import { wp, hp, currency } from '@utils/utilities';
-import { TAX_RATE } from '@config/constant';
+import { cartTotals } from '@utils/pricing';
 import { Button, Header } from '@components/common';
 import * as OrderActions from '@store/Orders/actions';
 import * as CartActions from '@store/Cart/actions';
@@ -22,19 +22,16 @@ let connectState = (state) => ({
   items: state.Cart.cart.get('items'),
   restaurant: state.Cart.cart.get('restaurant'),
   promo: state.Cart.cart.get('promo'),
-  discount: state.Cart.cart.get('discount'),
 });
 
 let enhancer = connect(connectState, { ...OrderActions, ...CartActions });
 
-function Checkout({ navigation, user, address, items, restaurant, promo, discount, createOrder, clearCart }) {
+function Checkout({ navigation, user, address, items, restaurant, promo, createOrder, clearCart }) {
   const [method, setMethod] = useState('cash');
   const [loading, setLoading] = useState(false);
 
-  const deliveryFee = (restaurant && restaurant.delivery_fee) || 0;
-  const subtotal = items.reduce((s, i) => s + i.menuItem.price * i.quantity, 0);
-  const tax = subtotal * TAX_RATE;
-  const total = Math.max(0, subtotal + tax + deliveryFee - discount);
+  // Preview only. The server calculates the amounts that are charged.
+  const { subtotal, deliveryFee, tax, discount, total } = cartTotals(items, restaurant, promo);
 
   const placeOrder = async () => {
     if (!address) {
@@ -51,12 +48,12 @@ function Checkout({ navigation, user, address, items, restaurant, promo, discoun
       const order = await createOrder({
         customerId: user.id,
         restaurantId: restaurant.id,
+        restaurant,
         items,
         deliveryAddressId: address.id,
         paymentMethod: method,
-        promoCode: promo && promo.code,
-        discount,
-        deliveryFee,
+        promoCode: discount > 0 && promo ? promo.code : null,
+        promo,
       });
       clearCart();
       navigation.replace('OrderTracking', { orderId: order.id });

@@ -8,6 +8,7 @@ import colors from '@colors';
 import { Bold, Regular, Medium } from '@fonts';
 import { wp, hp, currency } from '@utils/utilities';
 import { TAX_RATE } from '@config/constant';
+import { cartTotals } from '@utils/pricing';
 import { Button, Header, EmptyState } from '@components/common';
 import * as CartActions from '@store/Cart/actions';
 import * as OrderActions from '@store/Orders/actions';
@@ -16,29 +17,21 @@ let connectState = (state) => ({
   items: state.Cart.cart.get('items'),
   restaurant: state.Cart.cart.get('restaurant'),
   promo: state.Cart.cart.get('promo'),
-  discount: state.Cart.cart.get('discount'),
 });
 
 let enhancer = connect(connectState, { ...CartActions, ...OrderActions });
 
-function Cart({ navigation, items, restaurant, promo, discount, updateQuantity, removeFromCart, setPromo, setDiscount, clearCart, validatePromo }) {
+function Cart({ navigation, items, restaurant, promo, updateQuantity, removeFromCart, setPromo, clearCart, validatePromo }) {
   const [code, setCode] = useState('');
   const [promoError, setPromoError] = useState('');
 
-  const deliveryFee = (restaurant && restaurant.delivery_fee) || 0;
-  const subtotal = items.reduce((s, i) => s + i.menuItem.price * i.quantity, 0);
-  const tax = subtotal * TAX_RATE;
-  const total = Math.max(0, subtotal + tax + deliveryFee - discount);
+  // The discount is worked out again on every change, so it follows the cart.
+  const { subtotal, deliveryFee, tax, discount, total } = cartTotals(items, restaurant, promo);
 
   const applyPromo = async () => {
     setPromoError('');
     try {
-      const p = await validatePromo(code, subtotal);
-      const d = p.discount_type === 'percentage'
-        ? Math.min(subtotal * (p.discount_value / 100), p.max_discount || Infinity)
-        : Math.min(p.discount_value, subtotal);
-      setPromo(p);
-      setDiscount(d);
+      setPromo(await validatePromo(code, subtotal));
     } catch (e) {
       setPromoError(e.message || 'Invalid promo code');
     }
@@ -88,7 +81,7 @@ function Cart({ navigation, items, restaurant, promo, discount, updateQuantity, 
             <View style={styles.appliedPromo}>
               <Text style={styles.promoTag}>{promo.code}</Text>
               <Text style={styles.promoSaving}>-{currency(discount)}</Text>
-              <TouchableOpacity onPress={() => { setPromo(null); setDiscount(0); setCode(''); }}>
+              <TouchableOpacity onPress={() => { setPromo(null); setCode(''); }}>
                 <Icon name="close-circle" size={wp(5)} color={colors.danger} />
               </TouchableOpacity>
             </View>

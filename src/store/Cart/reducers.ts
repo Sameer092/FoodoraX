@@ -5,7 +5,6 @@ const initialMap = {
   restaurant: null,
   items: [],
   promo: null,
-  discount: 0,
 };
 
 function addItem(items, menuItem) {
@@ -37,8 +36,6 @@ function cart(state = Map(initialMap), action) {
     }
     case 'CART_SET_PROMO':
       return state.set('promo', action.payload);
-    case 'CART_SET_DISCOUNT':
-      return state.set('discount', action.payload);
     case 'CART_CLEAR':
       return Map(initialMap);
     default:
