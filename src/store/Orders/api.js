@@ -1,37 +1,28 @@
-import { supabase, removeChannel } from '@library/supabase';
-import { TAX_RATE } from '@config/constant';
+import { supabase, removeChannel, isMissingFunction } from '@library/supabase';
+import { cartTotals } from '@utils/pricing';
 
-const STATUS_NOTIFICATIONS = {
-  accepted: { type: 'order_accepted', title: 'Order Accepted', body: 'The restaurant accepted your order.' },
-  preparing: { type: 'order_preparing', title: 'Preparing', body: 'Your food is being prepared.' },
-  ready: { type: 'order_ready', title: 'Ready for Pickup', body: 'Your order is ready and waiting for a rider.' },
-  picked_up: { type: 'rider_nearby', title: 'On the Way', body: 'Your rider has picked up your order.' },
-  delivered: { type: 'order_delivered', title: 'Delivered', body: 'Your order has been delivered. Enjoy!' },
-  cancelled: { type: 'order_cancelled', title: 'Order Cancelled', body: 'Your order was cancelled.' },
-};
-
-async function notifyCustomer(order, status) {
-  const cfg = STATUS_NOTIFICATIONS[status];
-  if (!cfg || !order || !order.customer_id) return;
-  try {
-    await supabase.from('notifications').insert({
-      user_id: order.customer_id,
-      type: cfg.type,
-      title: cfg.title,
-      body: `${cfg.body} (Order #${order.order_number})`,
-      data: { orderId: order.id },
-      sent_at: new Date().toISOString(),
-    });
-  } catch {
-    // best effort
-  }
+// Orders are created by the database function place_order(): it reads the
+// prices from the menu, checks the restaurant, the address and the promo
+// code, and calculates tax and total. The app sends only what was chosen.
+export async function createOrder(payload) {
+  const { data, error } = await supabase.rpc('place_order', {
+    p_restaurant_id: payload.restaurantId,
+    p_delivery_address_id: payload.deliveryAddressId,
+    p_items: payload.items.map((i) => ({ menu_item_id: i.menuItem.id, quantity: i.quantity })),
+    p_payment_method: payload.paymentMethod,
+    p_promo_code: payload.promoCode || null,
+    p_special_instructions: payload.specialInstructions || null,
+  });
+  if (isMissingFunction(error)) return createOrderLegacy(payload);
+  if (error) throw error;
+  return data;
 }
 
-export async function createOrder(payload) {
-  const subtotal = payload.items.reduce((s, i) => s + i.menuItem.price * i.quantity, 0);
-  const tax = subtotal * TAX_RATE;
-  const total = subtotal + payload.deliveryFee + tax - (payload.discount || 0);
-
+// Path for a project where migration 016 is not applied yet. The totals
+// come from the client here, which is the hole 016 closes; after 016 the
+// database refuses this insert and only place_order() works.
+async function createOrderLegacy(payload) {
+  const totals = cartTotals(payload.items, payload.restaurant, payload.promo);
   const { data: order, error } = await supabase
     .from('orders')
     .insert({
@@ -39,11 +30,11 @@ export async function createOrder(payload) {
       restaurant_id: payload.restaurantId,
       delivery_address_id: payload.deliveryAddressId,
       status: 'pending',
-      subtotal,
-      delivery_fee: payload.deliveryFee,
-      tax_amount: tax,
-      discount_amount: payload.discount || 0,
-      total_amount: total,
+      subtotal: totals.subtotal,
+      delivery_fee: totals.deliveryFee,
+      tax_amount: totals.tax,
+      discount_amount: totals.discount,
+      total_amount: totals.total,
       payment_method: payload.paymentMethod,
       promo_code: payload.promoCode,
       special_instructions: payload.specialInstructions,
@@ -53,15 +44,17 @@ export async function createOrder(payload) {
     .single();
   if (error) throw error;
 
-  const orderItems = payload.items.map((i) => ({
-    order_id: order.id,
-    menu_item_id: i.menuItem.id,
-    name: i.menuItem.name,
-    quantity: i.quantity,
-    unit_price: i.menuItem.price,
-    total_price: i.menuItem.price * i.quantity,
-  }));
-  await supabase.from('order_items').insert(orderItems);
+  const { error: itemsError } = await supabase.from('order_items').insert(
+    payload.items.map((i) => ({
+      order_id: order.id,
+      menu_item_id: i.menuItem.id,
+      name: i.menuItem.name,
+      quantity: i.quantity,
+      unit_price: i.menuItem.price,
+      total_price: i.menuItem.price * i.quantity,
+    })),
+  );
+  if (itemsError) throw itemsError;
   return order;
 }
 
@@ -152,7 +145,6 @@ export async function updateStatus(orderId, status, updates = {}) {
     .select()
     .single();
   if (error) throw error;
-  await notifyCustomer(data, status);
   return data;
 }
 
@@ -164,33 +156,24 @@ export async function assignRider(orderId, riderId) {
     .select()
     .single();
   if (error) throw error;
-  if (data && data.customer_id) {
-    await supabase.from('notifications').insert({
-      user_id: data.customer_id,
-      type: 'rider_assigned',
-      title: 'Rider Assigned',
-      body: `A rider is heading to pick up order #${data.order_number}.`,
-      data: { orderId },
-      sent_at: new Date().toISOString(),
-    });
-  }
   return data;
 }
 
+// Checks one promo code on the server. The table itself is not readable by
+// clients any more, so codes cannot be listed.
 export async function validatePromo(code, subtotal) {
-  const { data } = await supabase.from('promo_codes').select('*').eq('code', code.toUpperCase()).eq('is_active', true).maybeSingle();
+  const { data, error } = await supabase.rpc('validate_promo', { p_code: code, p_subtotal: subtotal });
+  if (isMissingFunction(error)) return validatePromoLegacy(code, subtotal);
+  if (error) throw error;
+  return data;
+}
+
+async function validatePromoLegacy(code, subtotal) {
+  const { data } = await supabase.from('promo_codes').select('*').eq('code', code.trim().toUpperCase()).eq('is_active', true).maybeSingle();
   if (!data) throw new Error('Invalid promo code');
   if (data.expires_at && new Date(data.expires_at) < new Date()) throw new Error('Promo code expired');
   if (subtotal < data.min_order_value) throw new Error(`Minimum order of $${data.min_order_value} required`);
   return data;
-}
-
-export function calculateDiscount(promo, subtotal) {
-  if (promo.discount_type === 'percentage') {
-    const d = subtotal * (promo.discount_value / 100);
-    return promo.max_discount ? Math.min(d, promo.max_discount) : d;
-  }
-  return Math.min(promo.discount_value, subtotal);
 }
 
 export function subscribeToOrder(orderId, callback) {

@@ -14,12 +14,8 @@ const setPromo = (promo) => (dispatch) => {
   dispatch({ type: 'CART_SET_PROMO', payload: promo });
 };
 
-const setDiscount = (discount) => (dispatch) => {
-  dispatch({ type: 'CART_SET_DISCOUNT', payload: discount });
-};
-
 const clearCart = () => (dispatch) => {
   dispatch({ type: 'CART_CLEAR' });
 };
 
-export { addToCart, updateQuantity, removeFromCart, setPromo, setDiscount, clearCart };
+export { addToCart, updateQuantity, removeFromCart, setPromo, clearCart };
